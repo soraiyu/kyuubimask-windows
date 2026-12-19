@@ -1,0 +1,34 @@
+name: Build
+
+# Skeleton CI: builds and tests on windows-latest and uploads the
+# published app. MSIX packaging/signing steps come later (Store
+# re-signs on submission; GitHub distribution via SignPath).
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Test core logic
+        run: dotnet test tests/KyuubiMask.Core.Tests -c Release
+
+      - name: Publish app (win-x64, self-contained)
+        run: >
+          dotnet publish src/KyuubiMask.Windows -c Release
+          -r win-x64 --self-contained
+          -o artifacts/KyuubiMask-win-x64
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KyuubiMask-win-x64
+          path: artifacts/KyuubiMask-win-x64
