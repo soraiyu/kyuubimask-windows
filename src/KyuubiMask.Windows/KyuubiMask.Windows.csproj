@@ -11,7 +11,11 @@
     <!-- Allow building this Windows target from Linux CI/dev machines -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <ApplicationIcon>kyuubimask.ico</ApplicationIcon>
   </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="kyuubimask.ico" LogicalName="KyuubiMask.Windows.kyuubimask.ico" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\KyuubiMask.Core\KyuubiMask.Core.csproj" />
   </ItemGroup>

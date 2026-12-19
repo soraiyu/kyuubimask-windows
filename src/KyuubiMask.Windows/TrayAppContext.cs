@@ -40,7 +40,7 @@ internal sealed class TrayAppContext : ApplicationContext
 
         _trayIcon = new NotifyIcon
         {
-            Icon = SystemIcons.Application, // TODO: fox icon asset
+            Icon = LoadTrayIcon(),
             Text = "KyuubiMask",
             ContextMenuStrip = menu,
             Visible = true,
@@ -48,6 +48,23 @@ internal sealed class TrayAppContext : ApplicationContext
 
         _watcher.NotificationArrived += OnNotificationArrived;
         ApplyMaskState();
+    }
+
+    /// <summary>Fox icon from the embedded resource; falls back to the default.</summary>
+    private static Icon LoadTrayIcon()
+    {
+        try
+        {
+            using var stream = typeof(TrayAppContext).Assembly
+                .GetManifestResourceStream("KyuubiMask.Windows.kyuubimask.ico");
+            if (stream != null)
+                return new Icon(stream, SystemInformation.SmallIconSize);
+        }
+        catch
+        {
+            // A missing icon must never stop the mask from running.
+        }
+        return SystemIcons.Application;
     }
 
     private void ApplyMaskState()
