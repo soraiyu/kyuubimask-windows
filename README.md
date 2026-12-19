@@ -57,10 +57,15 @@ Known gaps, by design or by platform:
 The app lives in the system tray:
 
 - **Mask mode** — toggle masking on/off. Starts on (fail-safe).
+- **Start with Windows** — opt-in autostart (MSIX StartupTask).
 - **Request notification access** — runs the Windows consent flow.
+  A one-time guide explains this on first launch.
 - **Open privacy settings** — if access was denied.
 - **Settings…** — mask text, show app name, mask critical,
   overlay duration. Stored in `%APPDATA%\KyuubiMask\settings.json`.
+
+The UI is Japanese when the Windows display language is Japanese,
+and English otherwise.
 
 ## Building
 

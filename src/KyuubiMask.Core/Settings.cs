@@ -26,6 +26,13 @@ public sealed class Settings
     /// <summary>How long the mask overlay stays on screen.</summary>
     public int OverlaySeconds { get; set; } = 5;
 
+    /// <summary>
+    /// Whether the first-run guide (notification access explanation)
+    /// has been shown. Set after showing it once, and also when access
+    /// was already granted before it ever needed to appear.
+    /// </summary>
+    public bool FirstRunGuideShown { get; set; }
+
     public Settings Normalized()
     {
         if (string.IsNullOrWhiteSpace(MaskText)) MaskText = "新しい通知";

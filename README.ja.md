@@ -51,11 +51,15 @@ Windowsにはトーストを表示前に横取りするAPIがないため、3つ
 
 タスクトレイに常駐します。
 
-- **Mask mode** — マスクのON/OFF。起動時はON（フェイルセーフ）
-- **Request notification access** — Windowsの同意フローを実行
-- **Open privacy settings** — 同意が拒否されていた場合に開く
-- **Settings…** — マスク文言、アプリ名表示、critical素通し、
+- **マスクモード** — マスクのON/OFF。起動時はON（フェイルセーフ）
+- **Windows起動時に開始** — 自動起動のオン/オフ（MSIX StartupTask）
+- **通知アクセスを許可…** — Windowsの同意フローを実行。
+  初回起動時は案内ダイアログが一度だけ出ます
+- **プライバシー設定を開く** — 同意が拒否されていた場合に開く
+- **設定…** — マスク文言、アプリ名表示、critical素通し、
   表示時間。`%APPDATA%\KyuubiMask\settings.json` に保存
+
+UIはWindowsの表示言語が日本語なら日本語、それ以外は英語です。
 
 ## ビルド
 

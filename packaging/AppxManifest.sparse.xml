@@ -54,6 +54,13 @@
         Square44x44Logo="Assets\Square44x44Logo.png" />
       <Extensions>
         <desktop:Extension Category="windows.fullTrustProcess" Executable="KyuubiMask.exe" />
+        <desktop:Extension Category="windows.startupTask"
+          Executable="KyuubiMask.exe"
+          EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="KyuubiMaskStartup"
+            Enabled="false"
+            DisplayName="KyuubiMask" />
+        </desktop:Extension>
       </Extensions>
     </Application>
   </Applications>

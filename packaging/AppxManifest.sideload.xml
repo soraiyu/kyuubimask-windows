@@ -24,8 +24,9 @@
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
   xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
   xmlns:desktop6="http://schemas.microsoft.com/appx/manifest/desktop/windows10/6"
-  IgnorableNamespaces="uap uap3 rescap desktop6">
+  IgnorableNamespaces="uap uap3 rescap desktop desktop6">
 
   <Identity
     Name="soraiyu.KyuubiMask"
@@ -60,6 +61,17 @@
         BackgroundColor="transparent"
         Square150x150Logo="Assets\Square150x150Logo.png"
         Square44x44Logo="Assets\Square44x44Logo.png" />
+      <Extensions>
+        <!-- Opt-in autostart; toggled from the tray menu via the
+             StartupTask API (TaskId must match StartupTaskController). -->
+        <desktop:Extension Category="windows.startupTask"
+          Executable="KyuubiMask.exe"
+          EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="KyuubiMaskStartup"
+            Enabled="false"
+            DisplayName="KyuubiMask" />
+        </desktop:Extension>
+      </Extensions>
     </Application>
   </Applications>
 
