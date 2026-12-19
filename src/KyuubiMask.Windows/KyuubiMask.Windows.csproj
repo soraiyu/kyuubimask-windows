@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- 19041 = Windows 10 2004: WDA_EXCLUDEFROMCAPTURE and sparse packages -->
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>KyuubiMask.Windows</RootNamespace>
+    <AssemblyName>KyuubiMask</AssemblyName>
+    <!-- Allow building this Windows target from Linux CI/dev machines -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\KyuubiMask.Core\KyuubiMask.Core.csproj" />
+  </ItemGroup>
+</Project>
