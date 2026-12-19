@@ -4,3 +4,8 @@ obj/
 .vs/
 TestResults/
 artifacts/
+*.pfx
+*.cer
+*.msix
+*.msixbundle
+*.appx

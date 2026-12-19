@@ -79,7 +79,13 @@ MSIX manifest drafts (Microsoft Store full MSIX and sparse package
 for GitHub distribution). Publisher values are placeholders.
 
 CI (`.github/workflows/build.yml`) builds and tests on
-`windows-latest` and uploads the published app as an artifact.
+`windows-latest` and uploads two artifacts: the published app
+(`KyuubiMask-win-x64`) and a sideloadable test MSIX
+(`KyuubiMask-msix-test`) signed with a throwaway self-signed
+certificate generated inside CI (only the public `.cer` ships;
+the private key never leaves the runner). To verify on a real
+Windows machine, download the MSIX artifact and follow
+[TESTING.ja.md](TESTING.ja.md) (Japanese).
 
 ## Verification still needed (real Windows)
 

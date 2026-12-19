@@ -74,7 +74,13 @@ MSIXマニフェスト案（Microsoft Store用フルMSIXと、GitHub配布用
 sparse package）があります。Publisherはプレースホルダです。
 
 CI（`.github/workflows/build.yml`）は `windows-latest` で
-ビルドとテストを行い、publish結果をartifactに上げます。
+ビルドとテストを行い、artifactを2つ上げます。publish結果
+（`KyuubiMask-win-x64`）と、サイドロード可能なテスト用MSIX
+（`KyuubiMask-msix-test`）です。MSIXはCI内で生成する使い捨て
+自己署名証明書で署名され、同梱されるのは公開証明書 `.cer`
+のみで、秘密鍵はCIの外に出ません。実機Windowsで確認する
+場合は、MSIX artifactをダウンロードして
+[TESTING.ja.md](TESTING.ja.md) の手順で進めてください。
 
 ## 実機で確認が要ること
 
