@@ -10,12 +10,39 @@ name: Build
 # runner and never leaves CI. This is a test build only — Store
 # submission re-signs with Microsoft's certificate, and GitHub
 # distribution would go through SignPath.
+#
+# Store submission package: run this workflow manually with
+# package_target=store, or push a v*-store tag. That packages
+# packaging/AppxManifest.store.xml WITHOUT signing (the Store
+# re-signs after review) and uploads an unsigned .msix plus a
+# .msixupload (a zip holding that .msix) as a workflow artifact
+# for manual upload to Partner Center. It never publishes a
+# GitHub release. The Partner Center Identity Name / Publisher
+# come from the workflow_dispatch inputs below, falling back to
+# the STORE_IDENTITY_NAME / STORE_PUBLISHER repository variables
+# (Settings -> Secrets and variables -> Actions -> Variables).
+# If neither is set, the manifest placeholders are kept and the
+# artifact/file names say PLACEHOLDER-NOT-FOR-SUBMISSION.
 on:
   push:
     branches: [main]
-    tags: ["v*-test"]
+    tags: ["v*-test", "v*-store"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      package_target:
+        description: "Package to build (sideload test MSIX, or unsigned Store package)"
+        type: choice
+        options: [sideload, store]
+        default: sideload
+      store_identity_name:
+        description: "Store only: Partner Center Identity Name (blank = repository variable STORE_IDENTITY_NAME, else placeholder)"
+        type: string
+        default: ""
+      store_publisher:
+        description: "Store only: Partner Center Publisher, CN=<GUID> (blank = repository variable STORE_PUBLISHER, else placeholder)"
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -23,6 +50,10 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    env:
+      # 'true' only for a manual store run or a v*-store tag.
+      # Normal pushes, PRs and v*-test tags keep the sideload path.
+      IS_STORE: ${{ (github.event_name == 'workflow_dispatch' && inputs.package_target == 'store') || (startsWith(github.ref, 'refs/tags/v') && endsWith(github.ref, '-store')) }}
     steps:
       - uses: actions/checkout@v4
 
@@ -45,6 +76,7 @@ jobs:
           path: artifacts/KyuubiMask-win-x64
 
       - name: Package sideload MSIX (self-signed, test only)
+        if: env.IS_STORE != 'true'
         shell: pwsh
         env:
           RUN_NUMBER: ${{ github.run_number }}
@@ -113,6 +145,7 @@ jobs:
           Get-ChildItem $outDir | Format-Table Name, Length
 
       - uses: actions/upload-artifact@v4
+        if: env.IS_STORE != 'true'
         with:
           name: KyuubiMask-msix-test
           path: artifacts/KyuubiMask-msix-test
@@ -146,3 +179,146 @@ jobs:
             gh release create $tag @assets --prerelease --title "KyuubiMask Windows $tag (test)" --notes $notes
           }
           if ($LASTEXITCODE -ne 0) { throw "gh release failed ($LASTEXITCODE)" }
+
+      # Store submission package (unsigned; the Store re-signs).
+      # Runs only for package_target=store or a v*-store tag.
+      - name: Package Store MSIX (unsigned)
+        id: store_package
+        if: env.IS_STORE == 'true'
+        shell: pwsh
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+          INPUT_IDENTITY: ${{ inputs.store_identity_name }}
+          INPUT_PUBLISHER: ${{ inputs.store_publisher }}
+          VAR_IDENTITY: ${{ vars.STORE_IDENTITY_NAME }}
+          VAR_PUBLISHER: ${{ vars.STORE_PUBLISHER }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          # Identity Name / Publisher: dispatch input wins, then the
+          # repository variable, else the manifest placeholder stays.
+          $identity = "$env:INPUT_IDENTITY".Trim()
+          if (-not $identity) { $identity = "$env:VAR_IDENTITY".Trim() }
+          $publisher = "$env:INPUT_PUBLISHER".Trim()
+          if (-not $publisher) { $publisher = "$env:VAR_PUBLISHER".Trim() }
+          if ($publisher -match '^cn=') {
+            $publisher = 'CN=' + $publisher.Substring(3)
+          } elseif ($publisher -and -not $publisher.StartsWith('CN=')) {
+            $publisher = "CN=$publisher"
+          }
+          if ($identity -and $identity -notmatch '^[A-Za-z0-9][A-Za-z0-9.-]*$') {
+            throw 'Store Identity Name has unexpected characters; refusing to substitute'
+          }
+          if ($publisher -and $publisher -notmatch '^CN=[A-Za-z0-9{},._+=-]+$') {
+            throw 'Store Publisher has unexpected characters; expected CN=<GUID>'
+          }
+          $placeholder = (-not $identity) -or (-not $publisher)
+          if ($placeholder) {
+            Write-Output '::warning::Store Identity Name and/or Publisher not set (inputs STORE_IDENTITY_NAME/STORE_PUBLISHER variables); packaging with manifest placeholders. This package is NOT submittable.'
+          } else {
+            Write-Host "Store identity: $identity / $publisher"
+          }
+
+          # Locate makeappx from the installed Windows SDK.
+          $sdkBin = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Directory |
+            Where-Object { $_.Name -match '^\d+\.\d+\.\d+\.\d+$' } |
+            Sort-Object { [version]$_.Name } -Descending |
+            Select-Object -First 1
+          if (-not $sdkBin) { throw 'Windows SDK bin folder not found' }
+          $makeappx = Join-Path $sdkBin.FullName 'x64\makeappx.exe'
+          Write-Host "Using SDK tools from $($sdkBin.FullName)"
+
+          # Assemble the package layout: published app + manifest + assets.
+          $pkgDir = 'artifacts/package-store'
+          New-Item -ItemType Directory -Force $pkgDir | Out-Null
+          Copy-Item 'artifacts/KyuubiMask-win-x64/*' $pkgDir -Recurse
+          Copy-Item 'packaging/Assets' $pkgDir -Recurse
+
+          # Stamp version (fourth component must stay 0 for the Store)
+          # and substitute Identity/Publisher when provided.
+          $manifest = Get-Content 'packaging/AppxManifest.store.xml' -Raw
+          $version = "0.1.$env:RUN_NUMBER.0"
+          $manifest = $manifest.Replace('Version="0.1.0.0"', "Version=`"$version`"")
+          if ($identity) {
+            $escaped = [System.Security.SecurityElement]::Escape($identity)
+            $manifest = $manifest.Replace('PLACEHOLDER.StoreIdentityName', $escaped)
+          }
+          if ($publisher) {
+            $escaped = [System.Security.SecurityElement]::Escape($publisher)
+            $manifest = $manifest.Replace('CN=PLACEHOLDER-STORE-PUBLISHER-GUID', $escaped)
+          }
+          # Guard rails: declarations the submission relies on, and
+          # placeholder state matching what the names will claim.
+          foreach ($needle in @('unvirtualizedResources', 'userNotificationListener',
+              'runFullTrust', 'RegistryWriteVirtualization',
+              'FileSystemWriteVirtualization', 'KyuubiMaskStartup')) {
+            if (-not $manifest.Contains($needle)) {
+              throw "Store manifest is missing expected declaration: $needle"
+            }
+          }
+          if ($placeholder -and -not $manifest.Contains('PLACEHOLDER')) {
+            throw 'Placeholder state mismatch: expected a PLACEHOLDER to remain'
+          }
+          if (-not $placeholder -and $manifest.Contains('PLACEHOLDER')) {
+            throw 'A PLACEHOLDER remains in the Store manifest; not submittable'
+          }
+          Set-Content (Join-Path $pkgDir 'AppxManifest.xml') $manifest -Encoding utf8
+          Write-Host "Package version $version (placeholder: $placeholder)"
+
+          $baseName = if ($placeholder) {
+            'KyuubiMask-Store-PLACEHOLDER-NOT-FOR-SUBMISSION'
+          } else { 'KyuubiMask-Store' }
+          $outDir = 'artifacts/KyuubiMask-store'
+          New-Item -ItemType Directory -Force $outDir | Out-Null
+          $msix = Join-Path $outDir "$baseName.msix"
+
+          # Pack only. Deliberately no signing step: the Store
+          # re-signs the package after certification.
+          & $makeappx pack /d $pkgDir /p $msix /o
+          if ($LASTEXITCODE -ne 0) { throw "makeappx failed ($LASTEXITCODE)" }
+
+          # .msixupload is a zip whose root holds the .msix (an
+          # optional .appxsym may sit next to it; we ship none).
+          $staging = 'artifacts/msixupload-staging'
+          New-Item -ItemType Directory -Force $staging | Out-Null
+          Copy-Item $msix $staging
+          $zip = Join-Path $outDir "$baseName.zip"
+          Compress-Archive -Path (Join-Path $staging '*') -DestinationPath $zip -Force
+          Move-Item $zip (Join-Path $outDir "$baseName.msixupload") -Force
+
+          $note = @(
+            'KyuubiMask Microsoft Store submission package (unsigned).'
+            "Version: $version"
+            "Identity Name: $(if ($identity) { $identity } else { 'PLACEHOLDER (not set)' })"
+            "Publisher: $(if ($publisher) { $publisher } else { 'PLACEHOLDER (not set)' })"
+            'Upload the .msixupload (or the .msix) manually in Partner Center;'
+            'the Store re-signs after certification. Do not sign it yourself.'
+          )
+          if ($placeholder) {
+            $note += 'WARNING: placeholders remain - NOT FOR SUBMISSION. Set the'
+            $note += 'STORE_IDENTITY_NAME / STORE_PUBLISHER repository variables'
+            $note += '(or pass the workflow_dispatch inputs) and re-run.'
+          }
+          Set-Content (Join-Path $outDir 'STORE-PACKAGE.txt') $note -Encoding utf8
+
+          $artifactName = if ($placeholder) {
+            'KyuubiMask-store-PLACEHOLDER-not-for-submission'
+          } else { 'KyuubiMask-store' }
+          "artifact_name=$artifactName" | Out-File $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "placeholder=$($placeholder.ToString().ToLower())" |
+            Out-File $env:GITHUB_OUTPUT -Append -Encoding utf8
+          @(
+            '## Store package'
+            ''
+            "- Version: $version"
+            "- Placeholder identity/publisher: $placeholder"
+            "- Artifact: $artifactName (.msixupload + unsigned .msix)"
+          ) | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          Get-ChildItem $outDir | Format-Table Name, Length
+
+      - uses: actions/upload-artifact@v4
+        if: env.IS_STORE == 'true'
+        with:
+          name: ${{ steps.store_package.outputs.artifact_name }}
+          path: artifacts/KyuubiMask-store
+          if-no-files-found: error

@@ -3,8 +3,19 @@
   Microsoft Store full-MSIX manifest DRAFT.
   Publisher and Identity Name are placeholders: Partner Center assigns
   them at registration (Publisher is a CN=<GUID>). Replace before
-  packaging. userNotificationListener and runFullTrust are restricted
-  capabilities; Store submission needs a justification for both.
+  packaging (CI can substitute them from workflow_dispatch inputs or
+  the STORE_IDENTITY_NAME / STORE_PUBLISHER repository variables;
+  see .github/workflows/build.yml). userNotificationListener,
+  runFullTrust and unvirtualizedResources are restricted
+  capabilities; Store submission needs a justification covering all
+  of them.
+
+  The capability / virtualization declarations intentionally match
+  AppxManifest.sideload.xml, the shape verified on real hardware:
+  registry/file-system write virtualization is disabled so that
+  ShowBanner writes and %APPDATA%\KyuubiMask reach the real
+  locations. This exact Store shape still wants a real-machine
+  check before submission.
 -->
 <Package
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
@@ -12,7 +23,8 @@
   xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
   xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
-  IgnorableNamespaces="uap uap3 rescap desktop">
+  xmlns:desktop6="http://schemas.microsoft.com/appx/manifest/desktop/windows10/6"
+  IgnorableNamespaces="uap uap3 rescap desktop desktop6">
 
   <Identity
     Name="PLACEHOLDER.StoreIdentityName"
@@ -24,6 +36,8 @@
     <DisplayName>KyuubiMask</DisplayName>
     <PublisherDisplayName>soraiyu</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
+    <desktop6:RegistryWriteVirtualization>disabled</desktop6:RegistryWriteVirtualization>
+    <desktop6:FileSystemWriteVirtualization>disabled</desktop6:FileSystemWriteVirtualization>
   </Properties>
 
   <Dependencies>
@@ -61,6 +75,7 @@
 
   <Capabilities>
     <rescap:Capability Name="runFullTrust" />
+    <rescap:Capability Name="unvirtualizedResources" />
     <uap3:Capability Name="userNotificationListener" />
   </Capabilities>
 </Package>

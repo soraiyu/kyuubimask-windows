@@ -11,6 +11,16 @@
   report that this hides the app from the privacy consent list and
   breaks UserNotificationListener consent. Left at the default here;
   verify on real hardware.
+
+  The capability / virtualization declarations intentionally match
+  AppxManifest.sideload.xml (the shape verified on real hardware),
+  including desktop6 virtualization opt-outs below: a sparse package
+  still gives the process package identity, so without them
+  ShowBanner / %APPDATA% writes risk landing in the package's
+  virtualized locations instead of the real ones. The
+  unvirtualizedResources capability alone is not the opt-out; the
+  desktop6 elements are. Not yet verified on real hardware in this
+  sparse shape.
 -->
 <Package
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
@@ -18,7 +28,8 @@
   xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
   xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
-  IgnorableNamespaces="uap uap3 rescap desktop">
+  xmlns:desktop6="http://schemas.microsoft.com/appx/manifest/desktop/windows10/6"
+  IgnorableNamespaces="uap uap3 rescap desktop desktop6">
 
   <Identity
     Name="soraiyu.KyuubiMask"
@@ -31,6 +42,8 @@
     <PublisherDisplayName>soraiyu</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
     <uap3:AllowExternalContent>true</uap3:AllowExternalContent>
+    <desktop6:RegistryWriteVirtualization>disabled</desktop6:RegistryWriteVirtualization>
+    <desktop6:FileSystemWriteVirtualization>disabled</desktop6:FileSystemWriteVirtualization>
   </Properties>
 
   <Dependencies>
