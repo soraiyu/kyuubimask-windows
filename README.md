@@ -1,4 +1,4 @@
-# KyuubiMask for Windows (prototype skeleton)
+# KyuubiMask for Windows
 
 [日本語版 README](README.ja.md)
 
@@ -13,11 +13,13 @@ people can see your screen.
 
 Fully offline. No network access, no accounts, no telemetry. MIT.
 
-> **Status: skeleton, not yet verified on a real Windows machine.**
-> The code compiles and the pure logic is unit-tested, but toast
-> detection, the consent flow, and capture exclusion have not been
-> confirmed on actual Windows yet. Do not rely on it for a real
-> presentation until that verification is done.
+> **Status: verified on a real Windows 11 machine (2026-12-20),
+> Microsoft Store release in preparation.** Consent, detection,
+> mask display, banner suppression, restore on toggle-off and on
+> exit, Japanese UI, autostart, and capture exclusion in a Google
+> Meet screen share are confirmed. One caveat: if you uninstall
+> while mask mode is on, banners do not come back immediately —
+> they are restored at your next sign-in (see below).
 
 ## How it is supposed to work
 
@@ -31,7 +33,11 @@ tool combines three pieces:
    is gone. Original values are backed up first and restored when
    mask mode turns off or the app exits, with a `RunOnce` registry
    import as insurance against power loss. Apps whose banners were
-   already off are never touched.
+   already off are never touched. If the app is uninstalled while
+   mask mode is on, there is no exit-time restore, so banners stay
+   suppressed (notifications still arrive in Notification Center)
+   until the `RunOnce` insurance restores them at your next
+   sign-in. This was confirmed on a real machine on 2026-12-20.
 2. **Detection** — `UserNotificationListener` watches for incoming
    toasts. This needs package identity (MSIX) and your consent in
    Settings → Privacy & security → Notifications.
@@ -92,15 +98,20 @@ the private key never leaves the runner). To verify on a real
 Windows machine, download the MSIX artifact and follow
 [TESTING.ja.md](TESTING.ja.md) (Japanese).
 
-## Verification still needed (real Windows)
+## Verification status (real Windows 11, 2026-12-20)
 
-- Identity-packaged install → consent prompt → `NotificationChanged`
-  actually firing for other apps' toasts
+Confirmed: identity-packaged install, consent flow, detection of
+other apps' toasts, mask overlay, banner suppression, restore on
+toggle-off / re-on / exit, capture exclusion in Google Meet
+full-screen sharing, Japanese tray UI, autostart via StartupTask,
+and uninstall restore taking effect at the next sign-in.
+
+Still unverified:
+
+- First-run guide from a not-yet-consented state
+- Capture exclusion in Zoom / Teams / OBS
 - Whether `AppListEntry="none"` in the sparse manifest hides the app
-  from the privacy consent list
-- Capture exclusion in Zoom / Teams / Meet / OBS screen sharing
-- Whether `ShowBanner` changes apply immediately or need sign-out
-- Registry writes from a full-MSIX (runFullTrust) process
+  from the privacy consent list (sparse distribution only)
 
 ## License
 
