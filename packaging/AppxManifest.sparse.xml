@@ -13,14 +13,17 @@
   verify on real hardware.
 
   The capability / virtualization declarations intentionally match
-  AppxManifest.sideload.xml (the shape verified on real hardware),
-  including desktop6 virtualization opt-outs below: a sparse package
-  still gives the process package identity, so without them
-  ShowBanner / %APPDATA% writes risk landing in the package's
-  virtualized locations instead of the real ones. The
-  unvirtualizedResources capability alone is not the opt-out; the
-  desktop6 elements are. Not yet verified on real hardware in this
-  sparse shape.
+  AppxManifest.sideload.xml: flexible virtualization with scoped
+  exclusions (see Properties) so ShowBanner writes, the RunOnce
+  restore insurance, and %APPDATA%\KyuubiMask reach the real
+  locations while everything else stays virtualized. A sparse
+  package still gives the process package identity, so without the
+  exclusions those writes risk landing in the package's virtualized
+  locations instead. The unvirtualizedResources capability is
+  required alongside the exclusion declarations. Flexible
+  virtualization needs Windows 11 (build 20348+); MinVersion is
+  10.0.22000.0 and Windows 10 is no longer supported. Not yet
+  verified on real hardware in this sparse shape.
 -->
 <Package
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
@@ -28,8 +31,8 @@
   xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
   xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
-  xmlns:desktop6="http://schemas.microsoft.com/appx/manifest/desktop/windows10/6"
-  IgnorableNamespaces="uap uap3 rescap desktop desktop6">
+  xmlns:virtualization="http://schemas.microsoft.com/appx/manifest/virtualization/windows10"
+  IgnorableNamespaces="uap uap3 rescap desktop virtualization">
 
   <Identity
     Name="soraiyu.KyuubiMask"
@@ -42,12 +45,29 @@
     <PublisherDisplayName>soraiyu</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
     <uap3:AllowExternalContent>true</uap3:AllowExternalContent>
-    <desktop6:RegistryWriteVirtualization>disabled</desktop6:RegistryWriteVirtualization>
-    <desktop6:FileSystemWriteVirtualization>disabled</desktop6:FileSystemWriteVirtualization>
+    <!-- Flexible virtualization (Windows 11 / build 20348+): only the
+         keys/directory below are excluded from write virtualization;
+         everything else stays virtualized. The two registry keys are
+         where ShowBanner is toggled and where the RunOnce restore
+         insurance is registered. The AppData folder must be the real
+         one because the RunOnce 'reg import' reads banner-restore.reg
+         from outside the package container (settings/backup live
+         there too). Requires the unvirtualizedResources capability. -->
+    <virtualization:RegistryWriteVirtualization>
+      <virtualization:ExcludedKeys>
+        <virtualization:ExcludedKey>HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings</virtualization:ExcludedKey>
+        <virtualization:ExcludedKey>HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\RunOnce</virtualization:ExcludedKey>
+      </virtualization:ExcludedKeys>
+    </virtualization:RegistryWriteVirtualization>
+    <virtualization:FileSystemWriteVirtualization>
+      <virtualization:ExcludedDirectories>
+        <virtualization:ExcludedDirectory>$(KnownFolder:RoamingAppData)\KyuubiMask</virtualization:ExcludedDirectory>
+      </virtualization:ExcludedDirectories>
+    </virtualization:FileSystemWriteVirtualization>
   </Properties>
 
   <Dependencies>
-    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.22000.0" MaxVersionTested="10.0.26100.0" />
   </Dependencies>
 
   <Resources>

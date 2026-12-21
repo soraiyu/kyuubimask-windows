@@ -13,13 +13,21 @@ people can see your screen.
 
 Fully offline. No network access, no accounts, no telemetry. MIT.
 
+**Requires Windows 11.** (Windows 10 is not supported: the package
+uses flexible virtualization with key-scoped exclusions, which
+needs Windows 11 / build 20348 or later.)
+
 > **Status: verified on a real Windows 11 machine (2026-12-20),
 > Microsoft Store release in preparation.** Consent, detection,
 > mask display, banner suppression, restore on toggle-off and on
 > exit, Japanese UI, autostart, and capture exclusion in a Google
 > Meet screen share are confirmed. One caveat: if you uninstall
 > while mask mode is on, banners do not come back immediately —
-> they are restored at your next sign-in (see below).
+> they are restored at your next sign-in (see below). Note: from
+> v0.1.4-test the package switched from disabling virtualization
+> wholesale to excluding only the two registry keys and the app's
+> own AppData folder; re-verification of that shape on a real
+> machine is pending.
 
 ## How it is supposed to work
 
