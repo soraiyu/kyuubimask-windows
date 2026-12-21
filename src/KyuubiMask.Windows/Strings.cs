@@ -20,6 +20,7 @@ internal static class L
     public static string RequestAccess => Pick("通知アクセスを許可…", "Request notification access");
     public static string OpenPrivacySettings => Pick("プライバシー設定を開く", "Open privacy settings");
     public static string SettingsMenu => Pick("設定…", "Settings…");
+    public static string ShowFirstRunGuide => Pick("初回案内をもう一度見る", "Show the welcome guide again");
     public static string Exit => Pick("終了", "Exit");
     public static string TrayMasking => Pick("KyuubiMask（マスク中）", "KyuubiMask (masking)");
     public static string TrayOff => Pick("KyuubiMask（オフ）", "KyuubiMask (off)");

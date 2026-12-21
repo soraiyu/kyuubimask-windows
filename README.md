@@ -77,6 +77,7 @@ The app lives in the system tray:
 - **Open privacy settings** — if access was denied.
 - **Settings…** — mask text, show app name, mask critical,
   overlay duration. Stored in `%APPDATA%\KyuubiMask\settings.json`.
+- **Show the welcome guide again** — reopens the first-launch guide.
 
 The UI is Japanese when the Windows display language is Japanese,
 and English otherwise.

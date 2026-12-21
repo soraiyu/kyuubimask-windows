@@ -45,6 +45,7 @@ internal sealed class TrayAppContext : ApplicationContext
         menu.Items.Add(L.RequestAccess, null, OnRequestAccess);
         menu.Items.Add(L.OpenPrivacySettings, null, OnOpenPrivacySettings);
         menu.Items.Add(L.SettingsMenu, null, OnOpenSettings);
+        menu.Items.Add(L.ShowFirstRunGuide, null, OnShowFirstRunGuide);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(L.Exit, null, OnExit);
 
@@ -159,9 +160,7 @@ internal sealed class TrayAppContext : ApplicationContext
             return;
         }
 
-        var answer = MessageBox.Show(
-            L.FirstRunBody, L.FirstRunTitle,
-            MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+        var answer = ShowFirstRunGuideDialog();
 
         _settings.FirstRunGuideShown = true;
         SettingsStore.Save(_settings);
@@ -169,6 +168,22 @@ internal sealed class TrayAppContext : ApplicationContext
         if (answer == DialogResult.Yes)
             await RequestAccessAndReportAsync();
     }
+
+    /// <summary>
+    /// Shows the welcome guide again on request (tray menu), e.g. for
+    /// users who dismissed it or revoked access. Does not touch the
+    /// first-run flag.
+    /// </summary>
+    private async void OnShowFirstRunGuide(object? sender, EventArgs e)
+    {
+        if (ShowFirstRunGuideDialog() == DialogResult.Yes)
+            await RequestAccessAndReportAsync();
+    }
+
+    private static DialogResult ShowFirstRunGuideDialog()
+        => MessageBox.Show(
+            L.FirstRunBody, L.FirstRunTitle,
+            MessageBoxButtons.YesNo, MessageBoxIcon.Information);
 
     private async void OnRequestAccess(object? sender, EventArgs e)
         => await RequestAccessAndReportAsync();
