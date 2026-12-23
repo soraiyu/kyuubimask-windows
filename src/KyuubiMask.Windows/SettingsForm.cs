@@ -61,7 +61,9 @@ internal sealed class SettingsForm : Form
 
     private void OnOk(object? sender, EventArgs e)
     {
-        _settings.MaskText = _maskText.Text;
+        _settings.MaskText = string.IsNullOrWhiteSpace(_maskText.Text)
+            ? L.DefaultMaskText
+            : _maskText.Text;
         _settings.ShowAppName = _showAppName.Checked;
         _settings.MaskCritical = _maskCritical.Checked;
         _settings.OverlaySeconds = (int)_overlaySeconds.Value;

@@ -79,8 +79,11 @@ The app lives in the system tray:
   overlay duration. Stored in `%APPDATA%\KyuubiMask\settings.json`.
 - **Show the welcome guide again** — reopens the first-launch guide.
 
-The UI is Japanese when the Windows display language is Japanese,
-and English otherwise.
+The UI follows the Windows display language: Japanese, Simplified
+Chinese, Traditional Chinese, or Korean, with English for everything
+else. The default mask text follows the same language on a fresh
+install. The Chinese and Korean texts are AI-generated and not
+native-speaker verified.
 
 ## Building
 
