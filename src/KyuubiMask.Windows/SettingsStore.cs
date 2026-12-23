@@ -15,14 +15,21 @@ internal static class SettingsStore
             {
                 var json = File.ReadAllText(AppPaths.SettingsFile);
                 var settings = JsonSerializer.Deserialize<Settings>(json);
-                if (settings != null) return settings.Normalized();
+                if (settings != null)
+                {
+                    if (string.IsNullOrWhiteSpace(settings.MaskText))
+                        settings.MaskText = L.DefaultMaskText;
+                    return settings.Normalized();
+                }
             }
         }
         catch
         {
             // Corrupt settings fall back to defaults; masking stays on.
         }
-        return new Settings();
+        // Fresh install (or corrupt settings): default mask text
+        // follows the UI language.
+        return new Settings { MaskText = L.DefaultMaskText };
     }
 
     public static void Save(Settings settings)
